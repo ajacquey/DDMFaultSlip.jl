@@ -5,7 +5,7 @@ function assembleResidualAndJacobian!(solver::DDSolver{R,T}, problem::AbstractDD
     @timeit timer "Assembly" begin
         # Residuals = collocation stress - imposed stress
         # Collocation stress
-        @timeit timer "Collocation" mul!(solver.rhs, solver.E, solver.solution; global_index=true)
+        @timeit timer "Collocation" mul!(solver.rhs, solver.E, solver.solution)
         # Fluid coupling
         if hasFluidCoupling(problem)
             @timeit timer "Fluid coupling" assembleFluidCouplingResidual!(solver, problem)
@@ -150,7 +150,7 @@ function update!(problem::NormalDDProblem{T}, solver::DDSolver{R,T}) where {R,T<
     Threads.@threads for idx in eachindex(problem.mesh.elems)
         @inbounds problem.w.value[idx] = problem.w.value_old[idx] + solver.solution[idx]
     end
-    problem.σ.value = problem.σ.value_old + mul!(zeros(T, size(solver.solution)), solver.E, solver.solution; global_index=true)
+    problem.σ.value = problem.σ.value_old + mul!(zeros(T, size(solver.solution)), solver.E, solver.solution)
     # Fluid coupling
     if hasFluidCoupling(problem)
         problem.σ.value -= problem.fluid_coupling.p - problem.fluid_coupling.p_old
@@ -173,7 +173,7 @@ function update!(problem::ShearDDProblem{T}, solver::DDSolver{R,T}) where {R,T<:
         end
     end
     problem.σ.value = problem.σ.value_old
-    problem.τ.value = problem.τ.value_old + mul!(zeros(T, size(solver.solution)), solver.E, solver.solution; global_index=true)
+    problem.τ.value = problem.τ.value_old + mul!(zeros(T, size(solver.solution)), solver.E, solver.solution)
     # Fluid coupling
     if hasFluidCoupling(problem)
         problem.σ.value -= problem.fluid_coupling.p - problem.fluid_coupling.p_old

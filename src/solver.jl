@@ -158,7 +158,7 @@ mutable struct DDSolver{R,T<:Real}
         # Compatibility
         comp = PartialACA(; atol=hmat_atol)
         # Assemble H-matrix
-        E = assemble_hmatrix(K, Xclt, Xclt; adm, comp, global_index=true, threads=false, distributed=false)
+        E = assemble_hmatrix(K, Xclt, Xclt; adm, comp, threads=false)
         mat = DDJacobianOperator(E, localJacobianMatrix(mat_loc))
 
         # Preconditioner
@@ -223,7 +223,7 @@ mutable struct DDSolver{R,T<:Real}
         # Compatibility
         comp = PartialACA(; atol=hmat_atol)
         # Assemble H-matrix
-        E = assemble_hmatrix(K, Xclt, Xclt; adm, comp, global_index=true, threads=true, distributed=false)
+        E = assemble_hmatrix(K, Xclt, Xclt; adm, comp, threads=true)
         mat = DDJacobianOperator(E, localJacobianMatrix(mat_loc))
 
         # Preconditioner
@@ -245,13 +245,6 @@ mutable struct DDSolver{R,T<:Real}
 end
 
 function linear_solve!(dx::Vector{T}, solver::DDSolver{R,T}, log::Bool) where {R,T<:Real}
-    # Permutation
-    if ~HMatrices.use_global_index()
-        cperm = HMatrices.colperm(solver.E) # column permutation
-        rperm = HMatrices.rowperm(solver.E) # row permutation
-        solver.rhs = solver.rhs[cperm]
-    end
-
     if solver.l_solver == "bicgstabl"
         dx, ch = bicgstabl!(dx, solver.mat, -solver.rhs; Pl=solver.Pc, log=true, abstol=solver.l_abs_tol, reltol=solver.l_rel_tol, max_mv_products=4*solver.l_max_it)
     elseif solver.l_solver == "gmres"
@@ -273,11 +266,6 @@ function linear_solve!(dx::Vector{T}, solver::DDSolver{R,T}, log::Bool) where {R
         end
     end
 
-    # Inverse permutation
-    if ~HMatrices.use_global_index()
-        invpermute!(dx,rperm)
-    end
-
     return dx
 end
 
@@ -290,7 +278,7 @@ end
 function updatePreconditioner!(solver::DDSolver{R,T}) where {R,T<:Real}
     M = deepcopy(solver.E)
     axpy!(one(T), solver.mat.S, M)
-    solver.Pc = lu!(M; atol=solver.pc_atol)
+    solver.Pc = lu!(M, PartialACA(; atol=solver.pc_atol))
     solver.pc_S = solver.mat.S
     return nothing
 end
@@ -361,22 +349,10 @@ function solve!(solver::DDSolver{R,T}, problem::AbstractDDProblem{T}, dt::T, tim
     end
 end
 
-" Overwrite mul! function for HMatrix{R,T}"
-function LinearAlgebra.mul!(y::AbstractVector{T}, A::HMatrix{R,T}, x::AbstractVector{T}, a::Number=1, b::Number=0) where {R,T<:Real}
-
-    HMatrices.mul!(y, A ,x, a, b; global_index=HMatrices.use_global_index(), threads=HMatrices.use_threads())
-
-    return y
-end
-
 function Base.show(io::IO, solver::DDSolver{R,T}) where {R,T<:Real}
     # Nonlinear system
     @printf(io, "Nonlinear system:\n")
     @printf(io, "  Num DoFs: %i\n", size(solver.E, 1))
-    @printf(io, "  Use threads with HMatrix: ")
-    @printf(io, "%s", HMatrices.use_threads() ? "true\n" : "false\n")
-    @printf(io, "  Use global index with HMatrix: ")
-    @printf(io, "%s", HMatrices.use_global_index() ? "true\n" : "false\n")
     @printf(io, "  Linear solver: ")
     @printf(io, "%s\n", solver.l_solver)
     @printf(io, "  Preconditioner: ")

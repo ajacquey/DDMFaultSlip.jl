@@ -19,12 +19,12 @@ WriteVTK = "64499a7a-5c06-52f2-abe2-ccb03c286192"
 
 [compat]
 DelimitedFiles = "1"
-HMatrices = "0.2"
+HMatrices = "0.3"
 IterativeSolvers = "0.9"
 StaticArrays = "1"
 TimerOutputs = "0.5"
 WriteVTK = "1"
-julia = "1.7"
+julia = "1.12"
 
 [extras]
 FastGaussQuadrature = "442a2c76-b920-505d-bb47-c5924d526838"

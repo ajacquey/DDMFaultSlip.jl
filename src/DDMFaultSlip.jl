@@ -8,6 +8,7 @@ using Statistics: mean
 using InteractiveUtils
 using Printf
 using HMatrices
+using HMatrices: ClusterTree, StrongAdmissibilityStd, PartialACA
 using IterativeSolvers
 using TimerOutputs
 using WriteVTK
@@ -62,8 +63,6 @@ include("outputs.jl")
 export VTKDomainOutput
 export CSVDomainOutput
 export CSVMaximumOutput
-
-# HMatrices.use_global_index() = true
 
 """
     run!(problem; kwargs...)
