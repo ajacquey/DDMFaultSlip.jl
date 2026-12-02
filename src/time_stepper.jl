@@ -52,9 +52,10 @@ end
 """
     TimeSequence(time_seq::Vector{T}; start_time=time_seq[1], end_time=time_seq[end], cutback_factor=0.5, tol=1.0e-08)
 
-Time stepper following the sorted sequence of times `time_seq`. A start time of `0`
-is prepended to the sequence if missing, and `end_time` is appended if it is
-larger than the last time of the sequence.
+Time stepper following the sorted sequence of times `time_seq`. `start_time` is
+prepended to the sequence if it is smaller than the first time of the sequence, and
+`end_time` is appended if it is larger than the last time of the sequence. After a
+time step was cut back, the next time step ends at the next time of the sequence.
 
 # Example
 ```julia
@@ -84,13 +85,14 @@ struct TimeSequence{T<:Real} <: AbstractTimeStepper{T}
             throw(DomainError(time_seq, "Time sequence need to be sorted!"))
         end
 
-        # Check that starting time is either first elem of lower
+        # Work on a copy: the sequence passed by the user is not modified
+        time_seq = copy(time_seq)
+
+        # Check that starting time is either first elem or lower
         if (start_time > time_seq[1])
             throw(DomainError(start_time, "Start time should be smaller or equal than first time in sequence!"))
-        elseif (start_time == time_seq[1] != 0.0)
-            pushfirst!(time_seq, 0.0)
-        elseif ((start_time == 0.0) && (time_seq[1] != 0.0))
-            pushfirst!(time_seq, 0.0)
+        elseif (start_time < time_seq[1])
+            pushfirst!(time_seq, start_time)
         end
 
         # Check that end time is either last elem or bigger
@@ -105,7 +107,10 @@ struct TimeSequence{T<:Real} <: AbstractTimeStepper{T}
 end
 
 function getCurrentTimeStep(ts::TimeSequence{T}, t_old::T, dt_old::T, time_step::Int) where {T<:Real}
-    dt = ts.time_seq[time_step+1] -ts.time_seq[time_step]
+    # Step to the next time of the sequence (t_old may lie between two times of the
+    # sequence after a time step was cut back)
+    idx = findfirst(t -> t > t_old + ts.tol, ts.time_seq)
+    dt = isnothing(idx) ? ts.end_time - t_old : ts.time_seq[idx] - t_old
     if t_old + dt > ts.end_time
         dt = ts.end_time - t_old
     end

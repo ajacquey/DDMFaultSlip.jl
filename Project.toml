@@ -19,9 +19,20 @@ WriteVTK = "64499a7a-5c06-52f2-abe2-ccb03c286192"
 
 [compat]
 DelimitedFiles = "1"
+FastGaussQuadrature = "1"
 HMatrices = "0.3"
+HypergeometricFunctions = "0.3"
+InteractiveUtils = "1"
+Interpolations = "0.15, 0.16"
 IterativeSolvers = "0.9"
+LinearAlgebra = "1"
+Printf = "1"
+Roots = "2, 3"
+SparseArrays = "1"
+SpecialFunctions = "2"
 StaticArrays = "1"
+Statistics = "1"
+Test = "1"
 TimerOutputs = "0.5"
 WriteVTK = "1"
 julia = "1.12"
@@ -31,8 +42,7 @@ FastGaussQuadrature = "442a2c76-b920-505d-bb47-c5924d526838"
 HypergeometricFunctions = "34004b35-14d8-5ef3-9330-4cdb6864b03a"
 Interpolations = "a98d9a8b-a2ab-59e6-89dd-64a1c18fca59"
 Roots = "f2b01f46-fcfa-551c-844a-d8ac1e96c665"
-SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test", "FastGaussQuadrature", "HypergeometricFunctions", "Roots", "Interpolations", "SpecialFunctions"]
+test = ["Test", "FastGaussQuadrature", "HypergeometricFunctions", "Roots", "Interpolations"]

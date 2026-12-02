@@ -49,10 +49,7 @@ export addConstraint!
 export addFrictionConstraint!
 export addCohesiveZoneConstraint!
 export addFluidCoupling!
-export addOutput!
 
-include("jacobian.jl")
-export collocation_mul
 
 include("solver.jl")
 export DDSolver
@@ -136,7 +133,8 @@ end
 
 Solve the transient `problem` over the time steps given by `time_stepper`
 ([`ConstantDT`](@ref) or [`TimeSequence`](@ref)). Failed time steps are retried
-with half the time step size.
+from the last converged state, with the time step size multiplied by the
+`cutback_factor` of `time_stepper`.
 
 # Keyword arguments
 - `outputs::Vector{<:AbstractOutput}`: outputs executed after each time step.
@@ -201,15 +199,15 @@ function run!(problem::AbstractDDProblem{T}, time_stepper::AbstractTimeStepper{T
     exec.converged = true
     while exec.time < (time_stepper.end_time - time_stepper.tol)
         if exec.converged
-            # Update transient executioner
-            advanceTime!(exec, time_stepper)
-
             # Save old state
             @timeit timer "Reinitialize problem" reinit!(problem)
         else
-            exec.dt = exec.dt / 2.0
-            exec.time = exec.time_old + exec.dt
+            # Restart the failed time step from the last converged state
+            restoreOldState!(problem)
+            reinit!(solver; end_time_step=true)
         end
+        # Update transient executioner (cuts back the time step after a failed solve)
+        advanceTime!(exec, time_stepper)
 
         # Print time step information
         if log

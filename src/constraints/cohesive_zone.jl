@@ -77,7 +77,7 @@ function returnMap(cst::AbstractCohesiveZone, σ_tr::T, X::SVector{N,T})::T wher
             return Δp
         end
     end
-    throw(ErrorException("Plastic update failed after $(iter) iterations!"))
+    throw(ErrorException("Plastic update failed after $(cst.max_iter) iterations!"))
 end
 
 # Default traction calculations - 2D

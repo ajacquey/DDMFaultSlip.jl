@@ -12,4 +12,5 @@ using Test
     include("dugdale.jl")
     include("outputs.jl")
     include("linear_solver.jl")
+    include("regressions.jl")
 end

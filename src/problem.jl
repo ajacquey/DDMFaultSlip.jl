@@ -54,9 +54,9 @@ mutable struct NormalDDProblem{T<:Real} <: AbstractDDProblem{T}
 
     " Constructor"
     function NormalDDProblem(mesh::DDMesh{T}; transient::Bool=false, axisymmetric::Bool=false, μ::T=1.0, ν::T=0.0) where {T<:Real}
-        # Check Poisson ratio and axisymmetric geometry
-        if ((ν != 0.0) && (axisymmetric))
-            warn("The Poisson's ratio is set ν ≠ 0 with an axisymmetric geometry. The axisymmetric geometry will be ignored!")
+        # The 2D and axisymmetric kernels (1D mesh) do not depend on the Poisson's ratio
+        if ((ν != 0.0) && isa(mesh, DDMesh1D))
+            @warn "The Poisson's ratio is set ν ≠ 0 on a 1D mesh. Its value will be ignored!"
         end
         return new{T}(mesh, μ, ν, length(mesh.elems), length(mesh.elems), transient, axisymmetric,
             Variable(T, :w, length(mesh.elems)),
@@ -133,7 +133,7 @@ mutable struct ShearDDProblem{T<:Real} <: AbstractDDProblem{T}
         if isa(mesh, DDMesh1D)
             # Check Poisson ratio and axisymmetric geometry
             if (ν != 0.0)
-                warn("The Poisson's ratio is set ν ≠ 0 on a 1D mesh. Its value will be ignored!")
+                @warn "The Poisson's ratio is set ν ≠ 0 on a 1D mesh. Its value will be ignored!"
             end
             return new{T}(mesh, μ, ν,  length(mesh.elems), length(mesh.elems), transient, axisymmetric,
                 Variable(T, :δ, length(mesh.elems)),
@@ -157,7 +157,7 @@ mutable struct ShearDDProblem{T<:Real} <: AbstractDDProblem{T}
                 )
             else
                 if (axisymmetric)
-                    warn("The Poisson's ratio is set ν ≠ 0 with an axisymmetric geometry. The axisymmetric geometry will be ignored!")
+                    @warn "The Poisson's ratio is set ν ≠ 0 with an axisymmetric geometry. The axisymmetric geometry will be ignored!"
                 end
                 return new{T}(mesh, μ, ν,  length(mesh.elems), 2*length(mesh.elems), transient, axisymmetric,
                     Variable(T, :δ, 2*length(mesh.elems)),
@@ -404,6 +404,17 @@ function reinit!(problem::AbstractDDProblem{T}) where {T<:Real}
     # Fluid coupling
     if hasFluidCoupling(problem)
         problem.fluid_coupling.p_old = copy(problem.fluid_coupling.p)
+    end
+    return nothing
+end
+
+" Reset the problem to its last converged state (after a failed time step)"
+function restoreOldState!(problem::AbstractDDProblem{T}) where {T<:Real}
+    for sym in (:w, :σ, :δ, :τ)
+        if hasproperty(problem, sym)
+            var = getproperty(problem, sym)
+            var.value = copy(var.value_old)
+        end
     end
     return nothing
 end

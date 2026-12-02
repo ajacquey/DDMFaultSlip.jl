@@ -1,0 +1,93 @@
+module TestRegressions
+
+using DDMFaultSlip
+using StaticArrays
+using Test
+
+# Opening of a 2D crack by a uniform pressure p(t) = t, with a pressure function
+# recording the times at which it is evaluated (one evaluation per attempted time
+# step). The pressure is NaN the first time it is evaluated at `fail_time`, which
+# makes that time step fail.
+function opening_by_pressure(time_stepper; fail_time=NaN)
+    mesh = DDMesh1D(SVector(-1.0, 0.0), SVector(1.0, 0.0), 50)
+    problem = NormalDDProblem(mesh; μ=1.0)
+    times = Float64[]
+    function pressure(X, t)
+        failed = (t == fail_time) && !(fail_time in times)
+        push!(times, t)
+        return failed ? fill(NaN, length(X)) : t * ones(length(X))
+    end
+    addFluidCoupling!(problem, FunctionPressure(mesh, pressure))
+    run!(problem, time_stepper; log=false, nl_max_it=3)
+    return problem, times
+end
+
+@testset "Regressions" begin
+    mesh = DDMesh1D(SVector(-1.0, 0.0), SVector(1.0, 0.0), 50)
+
+    @testset "Warning for ν ≠ 0 on a 1D mesh" begin
+        @test_logs (:warn, r"Poisson") ShearDDProblem(mesh; ν=0.25)
+        @test_logs (:warn, r"Poisson") NormalDDProblem(mesh; ν=0.25)
+        @test_logs (:warn, r"Poisson") NormalDDProblem(mesh; ν=0.25, axisymmetric=true)
+        @test_logs NormalDDProblem(mesh; ν=0.0)
+    end
+
+    @testset "Exported names are defined" begin
+        @test all(name -> isdefined(DDMFaultSlip, name), names(DDMFaultSlip))
+    end
+
+    @testset "Error message of a failed cohesive zone update" begin
+        cst = DugdaleCohesiveZone(1.0, 0.5, 0.1, 1.0e5; max_iter=0)
+        @test_throws "Plastic update failed after 0 iterations!" DDMFaultSlip.returnMap(cst, 2.0, SVector(0.0, 0.0))
+    end
+
+    @testset "Steady-state friction" begin
+        # Uniform shear stress above the frictional strength: the fault slips until
+        # τ = f σ, i.e. under a uniform stress drop of 0.1
+        mesh = DDMesh1D(SVector(-1.0, 0.0), SVector(1.0, 0.0), 100)
+        x = [elem.X[1] for elem in mesh.elems]
+        for η in (0.0, 0.01)
+            problem = ShearDDProblem(mesh)
+            addNormalStressIC!(problem, X -> ones(length(X)))
+            addShearStressIC!(problem, X -> 0.7 * ones(length(X)))
+            addFrictionConstraint!(problem, ConstantFriction(0.6, 1.0e5; η=η))
+            run!(problem; log=false)
+            @test all(isfinite, problem.δ.value)
+            @test isapprox(problem.τ.value, 0.6 * ones(length(x)); atol=1.0e-04)
+            @test isapprox(problem.δ.value, 0.1 * sqrt.(1.0 .- x .^ 2); rtol=2.0e-02)
+        end
+    end
+
+    @testset "TimeSequence" begin
+        # The sequence passed by the user is not modified
+        seq = [1.0, 1.5, 3.0]
+        ts = TimeSequence(seq)
+        @test seq == [1.0, 1.5, 3.0]
+        @test ts.time_seq == [1.0, 1.5, 3.0]
+        @test TimeSequence(seq; start_time=0.0).time_seq == [0.0, 1.0, 1.5, 3.0]
+        @test TimeSequence(seq; end_time=4.0).time_seq == [1.0, 1.5, 3.0, 4.0]
+
+        # The time steps end at the times of the sequence
+        _, times = opening_by_pressure(TimeSequence([1.0, 1.5, 3.0]))
+        @test times ≈ [1.5, 3.0]
+
+        # After a cutback, the next time step ends at the next time of the sequence
+        _, times = opening_by_pressure(TimeSequence([1.0, 1.5, 3.0]; cutback_factor=0.25); fail_time=1.5)
+        @test times ≈ [1.5, 1.125, 1.5, 3.0]
+    end
+
+    @testset "Failed time step" begin
+        # Reference solution without failure
+        ref, _ = opening_by_pressure(ConstantDT(0.0, 1.0, 2))
+
+        # The failed time step is retried with the time stepper's cutback factor,
+        # from the last converged state
+        problem, times = opening_by_pressure(ConstantDT(0.0, 1.0, 2; cutback_factor=0.25); fail_time=0.5)
+        @test times[1:3] ≈ [0.5, 0.125, 0.375]
+        @test times[end] ≈ 1.0
+        @test all(isfinite, problem.w.value)
+        @test isapprox(problem.w.value, ref.w.value; rtol=1.0e-06)
+    end
+end
+
+end

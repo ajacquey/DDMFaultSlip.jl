@@ -182,6 +182,11 @@ function yieldFunctionStressDerivative(cst::AbstractFriction, σ::T, τ_tr::T, �
     throw(MethodError(yieldFunctionStressDerivative, cst))
 end
 
+" Viscous resistance η / Δt of the slip rate (none for a steady-state solve, Δt = 0)"
+function viscosity(cst::AbstractFriction)
+    return cst.Δt > 0 ? cst.η / cst.Δt : zero(cst.η)
+end
+
 function preReturnMap(cst::AbstractFriction, δ_old::T, Δδ::T, Δt::T) where {T<:Real}
     cst.Δt = Δt
     return nothing
@@ -292,11 +297,11 @@ mutable struct ConstantFriction{T<:Real} <: AbstractFriction
 end
 
 function yieldFunction(cst::ConstantFriction{T}, σ::T, τ_tr::T, Δp::T)::T where {T<:Real}
-    return (τ_tr - cst.k * Δp) - cst.f * σ - cst.η * Δp / cst.Δt
+    return (τ_tr - cst.k * Δp) - cst.f * σ - viscosity(cst) * Δp
 end
 
 function yieldFunctionDerivative(cst::ConstantFriction{T}, σ::T, τ_tr::T, Δp::T)::T where {T<:Real}
-    return -cst.k - cst.η / cst.Δt
+    return -cst.k - viscosity(cst)
 end
 
 function yieldFunctionStressDerivative(cst::ConstantFriction{T}, σ::T, τ_tr::T, Δp::T)::T where {T<:Real}
@@ -378,13 +383,13 @@ end
 
 function yieldFunction(cst::SlipWeakeningFriction{T}, σ::T, τ_tr::T, Δp::T)::T where {T<:Real}
     f = friction(cst, Δp)
-    return (τ_tr - cst.k * Δp) - f * σ - cst.η * Δp / cst.Δt
+    return (τ_tr - cst.k * Δp) - f * σ - viscosity(cst) * Δp
 end
 
 function yieldFunctionDerivative(cst::SlipWeakeningFriction{T}, σ::T, τ_tr::T, Δp::T)::T where {T<:Real}
     f = friction(cst, Δp)
     df = frictionSlipDerivative(cst, Δp)
-    return -cst.k - df * σ - cst.η / cst.Δt
+    return -cst.k - df * σ - viscosity(cst)
 end
 
 function yieldFunctionStressDerivative(cst::SlipWeakeningFriction{T}, σ_tr::T, τ_tr::T, Δp::T)::T where {T<:Real}
