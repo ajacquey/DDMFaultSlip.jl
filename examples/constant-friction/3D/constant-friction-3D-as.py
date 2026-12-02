@@ -5,7 +5,8 @@ plt.style.use('../../publication.mplstyle')
 def plot_figure_time():
 
     # Read time series
-    t, R = np.loadtxt("outputs/constant_friction_3D_as_T_0.1.csv", delimiter=",", skiprows=1, usecols=[0, 4], unpack=True)
+    data = np.genfromtxt("outputs/constant_friction_3D_as_T_0.1.csv", delimiter=",", names=True)
+    t, R = data["time"], data["R_r"]
     L = np.sqrt(t)
 
     # Figure
@@ -37,7 +38,7 @@ def plot_figure_time():
     # Annotations
     axes[1].text(1.3e-03, 7, r"$T = 0.1$", horizontalalignment="left", verticalalignment="center")
 
-    fig.savefig("constant-friction-3D-as-time.pdf", format="PDF", bbox_inches="tight")
+    fig.savefig("constant-friction-3D-as-time.png", format="PNG", bbox_inches="tight", dpi=300)
 
     return np.nanmean(np.divide(R, L))
 
@@ -73,7 +74,7 @@ def plot_figure_profile(lmbda):
     axes[1].set_xlabel(r"Normalized distance, $x / R\left(t\right)$")
     axes[1].set_ylabel(r"Normalized slip, $\delta \, \mu / \left(f \, \Delta p_{\star} \, L\left(t\right)\right)$")
 
-    fig.savefig("constant-friction-3D-as-profile.pdf", format="PDF", bbox_inches="tight")
+    fig.savefig("constant-friction-3D-as-profile.png", format="PNG", bbox_inches="tight", dpi=300)
 
 if __name__ == '__main__':
     lmbda = plot_figure_time()

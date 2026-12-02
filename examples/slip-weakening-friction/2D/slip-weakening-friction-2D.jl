@@ -6,9 +6,12 @@ using DelimitedFiles
 using Trapz
 
 # Parameters
-const fᵣ_fₚ = parse(Float64, ARGS[1])::Float64
-const Δp_σ₀ = parse(Float64, ARGS[2])::Float64
-const τ₀_τₚ = parse(Float64, ARGS[3])::Float64
+# const fᵣ_fₚ = parse(Float64, ARGS[1])::Float64
+# const Δp_σ₀ = parse(Float64, ARGS[2])::Float64
+# const τ₀_τₚ = parse(Float64, ARGS[3])::Float64
+const fᵣ_fₚ = 0.6::Float64
+const Δp_σ₀ = 0.5::Float64
+const τ₀_τₚ = 0.55::Float64
 # Elastic properties
 const μ = (1 / Δp_σ₀)::Float64
 const ν = 0.0::Float64
@@ -52,11 +55,10 @@ function post_process_injection()
     file = string(@__DIR__, "/outputs/slip_weakening_friction_2D_f_$(fᵣ_fₚ)_p_$(Δp_σ₀)_tau_$(τ₀_τₚ).csv")
     # Read data
     data = readdlm(file, ',')
-    num_columns = size(data, 2)
     num_lines = size(data, 1) - 1
     # Declare rupture front
     Rᵣ = zeros(num_lines)
-    # Declare scalar moment release
+    # Declare scalar moment release (per unit length along strike)
     M₀ = zeros(num_lines)
     # Loop over time steps
     Threads.@threads for i in eachindex(Rᵣ)
@@ -77,7 +79,8 @@ function post_process_injection()
         else
             Rᵣ[i] = 0.0
         end
-        M₀[i] = 2 * π * μ * trapz(r, r .* δ)
+        # Scalar moment per unit length along strike (2D plane strain)
+        M₀[i] = μ * trapz(r, δ)
     end
     println("Done computing rupture front!")
     println()
@@ -91,7 +94,7 @@ function post_process_injection()
     # Add leading and trailing edge and moment release data
     append!(new_column_1, Rᵣ)
     append!(new_column_2, M₀)
-    if (num_columns == 7) # first time running this script
+    if (data[1, end] != "M_0") # first time running this script
         println("Adding new column to file: ", file)
         # Merge new column with existing data
         data = hcat(data, new_column_1, new_column_2)

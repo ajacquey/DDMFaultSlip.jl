@@ -5,7 +5,8 @@ plt.style.use('../../publication.mplstyle')
 def plot_figure_time():
 
     # Read time series
-    t, R = np.loadtxt("outputs/constant_friction_2D_T_0.1.csv", delimiter=",", skiprows=1, usecols=[0, 4], unpack=True)
+    data = np.genfromtxt("outputs/constant_friction_2D_T_0.1.csv", delimiter=",", names=True)
+    t, R = data["time"], data["R_r"]
     L = np.sqrt(t)
 
     # Figure
@@ -37,7 +38,7 @@ def plot_figure_time():
     # Annotations
     axes[1].text(1.3e-03, 7, r"$T = 0.1$", horizontalalignment="left", verticalalignment="center")
 
-    fig.savefig("constant-friction-2D-time.pdf", format="PDF", bbox_inches="tight")
+    fig.savefig("constant-friction-2D-time.png", format="PNG", bbox_inches="tight", dpi=300)
 
     return np.nanmean(np.divide(R, L))
 
@@ -69,11 +70,11 @@ def plot_figure_profile(lmbda):
     
     # Labels
     axes[0].set_xlabel(r"Distance, $x / L\left(t_{s}\right)$")
-    axes[0].set_ylabel(r"Slip, $\delta \, \mu / \left(f \, \Delta p \, h\right)$")
+    axes[0].set_ylabel(r"Slip, $\delta \, \mu / \left(f \, \Delta p \, L\left(t_{s}\right)\right)$")
     axes[1].set_xlabel(r"Normalized distance, $x / R\left(t\right)$")
     axes[1].set_ylabel(r"Normalized slip, $\delta \, \mu / \left(f \, \Delta p \, \sqrt{\alpha^{\prime} t}\right)$")
 
-    fig.savefig("constant-friction-2D-profile.pdf", format="PDF", bbox_inches="tight")
+    fig.savefig("constant-friction-2D-profile.png", format="PNG", bbox_inches="tight", dpi=300)
 
 if __name__ == '__main__':
     lmbda = plot_figure_time()

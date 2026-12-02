@@ -11,14 +11,15 @@ def plot_figure():
     ar_cont = np.insert(ar_cont, 0, 0.0, axis=0)
 
     # Read simulation
-    t, delta, ar = np.loadtxt("outputs/slip_weakening_friction_2D_f_0.6_p_0.5_tau_0.55.csv", delimiter=",", skiprows=1, usecols=[0,2,4], unpack=True)
+    data = np.genfromtxt("outputs/slip_weakening_friction_2D_f_0.6_p_0.5_tau_0.55.csv", delimiter=",", names=True)
+    t, delta, ar = data["time"], data["delta"], data["R_r"]
 
     # Figure
     fig, axes = plt.subplots(1, 2, figsize=(7, 2.5), constrained_layout=True)
 
     # Plots
-    axes[0].plot(t_cont, ar_cont, color="xkcd:gray")
-    axes[1].plot(t_cont, delta_cont, color="xkcd:gray", label="Continuation")
+    axes[0].plot(t_cont, ar_cont, ls="--", color="xkcd:gray")
+    axes[1].plot(t_cont, delta_cont, ls="--", color="xkcd:gray", label="Numerical continuation")
     axes[0].plot(np.sqrt(t), ar, color="k")
     axes[1].plot(np.sqrt(t), delta, color="k", label="DDM results")
 
@@ -41,7 +42,7 @@ def plot_figure():
     axes[0].text(0.05*15, 0.8*15, r"$\Delta p/\sigma^{\prime}_{0} = 0.5$", horizontalalignment="left", verticalalignment="center")
     axes[0].text(0.05*15, 0.7*15, r"$\tau_{0}/\tau_{p} = 0.55$", horizontalalignment="left", verticalalignment="center")
     
-    fig.savefig("slip-weakening-friction-2D.pdf", format="PDF", bbox_inches="tight")
+    fig.savefig("slip-weakening-friction-2D.png", format="PNG", bbox_inches="tight", dpi=300)
 
 if __name__ == '__main__':
     plot_figure()

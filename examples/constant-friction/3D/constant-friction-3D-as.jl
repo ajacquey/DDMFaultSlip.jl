@@ -64,7 +64,6 @@ function post_process_injection()
     file = string(@__DIR__, "/outputs/constant_friction_3D_as_T_$(T).csv")
     # Read data
     data = readdlm(file, ',')
-    num_columns = size(data, 2)
     num_lines = size(data, 1) - 1
     # Declare rupture front
     Rᵣ = zeros(num_lines)
@@ -103,7 +102,7 @@ function post_process_injection()
     # Add leading and trailing edge and moment release data
     append!(new_column_1, Rᵣ)
     append!(new_column_2, M₀)
-    if (num_columns == 7) # first time running this script
+    if (data[1, end] != "M_0") # first time running this script
         println("Adding new column to file: ", file)
         # Merge new column with existing data
         data = hcat(data, new_column_1, new_column_2)

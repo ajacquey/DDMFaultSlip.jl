@@ -25,6 +25,13 @@ makedocs(;
         "Tutorials" => [
             "Fluid-induced aseismic slip" => "tutorials/fluid_injection.md",
         ],
+        "Examples" => [
+            "Overview" => "examples/index.md",
+            "Constant friction, 2D" => "examples/constant_friction_2D.md",
+            "Constant friction, 3D axisymmetric" => "examples/constant_friction_3D_axisymmetric.md",
+            "Slip-weakening friction, 2D" => "examples/slip_weakening_2D.md",
+            "Slip-weakening friction, 3D axisymmetric" => "examples/slip_weakening_3D_axisymmetric.md",
+        ],
         "API reference" => "api.md",
     ],
 )

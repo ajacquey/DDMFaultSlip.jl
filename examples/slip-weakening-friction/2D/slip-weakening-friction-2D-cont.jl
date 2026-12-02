@@ -7,6 +7,14 @@ using Parameters
 using Setfield
 using DelimitedFiles
 
+# Physical parameters ######
+# const fᵣ_fₚ = parse(Float64, ARGS[1])::Float64
+# const Δp_σ₀ = parse(Float64, ARGS[2])::Float64
+# const τ₀_τₚ = parse(Float64, ARGS[3])::Float64
+const fᵣ_fₚ = 0.6::Float64
+const Δp_σ₀ = 0.5::Float64
+const τ₀_τₚ = 0.55::Float64
+
 ###### FLUID PRESSURE ######
 function fluid_pressure(x::Vector{Float64}, a::Float64, sqrt_t::Float64)
     if sqrt_t == 0.0
@@ -77,11 +85,6 @@ end
 # end
 
 function main()
-    # Physical parameters ######
-    fᵣ_fₚ = parse(Float64, ARGS[1])
-    Δp_σ₀ = parse(Float64, ARGS[2])
-    τ₀_τₚ = parse(Float64, ARGS[3])
-
     # Gauss-Chebyshev quadrature points
     n = 500
 
@@ -132,8 +135,13 @@ function main()
     # )
 
     # Output file
+    output_dir = string(@__DIR__, "/outputs/")
+    # Create folder if it doesn't exist
+    if (!isdir(output_dir))
+        mkpath(output_dir)
+    end
+    filename = string(output_dir, "/slip_weakening_friction_2D_cont_f_$(fᵣ_fₚ)_p_$(Δp_σ₀)_tau_$(τ₀_τₚ).csv")
     header = "sqrt_t,slip,crack_length,stability,bp,hp\n"
-    filename = string(@__DIR__, "/outputs/slip_weakening_friction_2D_cont_f_$(fᵣ_fₚ)_p_$(Δp_σ₀)_tau_$(τ₀_τₚ).csv")
     open(filename; write=true) do f
         write(f, header) # header
     end
