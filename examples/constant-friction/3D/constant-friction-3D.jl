@@ -4,6 +4,9 @@ using SpecialFunctions
 using LinearAlgebra
 using HypergeometricFunctions
 using Roots
+using DelimitedFiles
+using Trapz
+using ReadVTK
 
 ###### PHYSICAL PARAMETERS ######
 const T = parse(Float64, ARGS[1])::Float64
@@ -54,7 +57,7 @@ function fluid_pressure(X, time::T)::Vector{T} where {T<:Real}
     end
 end
 
-function main()
+function run_injection()
     ###### INITIAL VALUES ######
     τ₀ = -T::Float64 # Initial shear stress
 
@@ -90,14 +93,20 @@ function main()
     addFrictionConstraint!(problem, ConstantFriction(f, μ / h))
 
     ###### OUTPUTS ######
-    outputs = [VTKDomainOutput(mesh, "outputs/injection_values_T_$(T)/injection_T_$(T)"), CSVMaximumOutput("outputs/injection_T_$(T)")]
+    outputs = [VTKDomainOutput(mesh, "outputs/constant_friction_3D_T_$(T)_values/injection"), CSVMaximumOutput("outputs/constant_friction_3D_T_$(T)")]
 
     ###### TIME SEQUENCE ######
     time_seq = round.(collect(exp10.(range(log10(t₀ + dt₀), stop=log10(tₑ), length=nₜ))); digits=6)
-    time_stepper = TimeSequence(time_seq; start_time=t₀, end_time=tₑ)
+    # time_stepper = TimeSequence(time_seq; start_time=t₀, end_time=tₑ)
+    time_stepper = TimeSequence(time_seq[1:10]; start_time=t₀, end_time=time_seq[10])
 
     ###### RUN PROBLEM ######
-    run!(problem, time_stepper; outputs = outputs, output_initial = true)
+    run!(problem, time_stepper; output_initial = true, outputs = outputs)
+end
+
+function main()
+    # Run simulation
+    run_injection()
 end
 
 main()
