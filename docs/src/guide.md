@@ -150,6 +150,19 @@ time_stepper = ConstantDT(0.0, 1.0, 100)
 time_stepper = TimeSequence(exp10.(range(-3, 0, length=100)); start_time=0.0)
 ```
 
+When a time step fails to converge, it is retried from the last converged state
+with a time step size multiplied by `cutback_factor` (default `0.5`), as many times
+as needed. The time step size that converged is then kept until `growth_steps`
+(default `2`) consecutive time steps converged, and multiplied by `growth_factor`
+(default `2.0`) after each further converged time step, until it is back to the
+time step of the time stepper. The time steps never step over the times of the
+time stepper (the times of a [`TimeSequence`](@ref), or the regular time grid of a
+[`ConstantDT`](@ref)), so they always come back to them.
+
+```julia
+time_stepper = TimeSequence(times; cutback_factor=0.5, growth_factor=2.0, growth_steps=2)
+```
+
 A simulation without time stepper (`run!(problem)`) solves a single load step.
 
 ## Outputs

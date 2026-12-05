@@ -134,7 +134,10 @@ end
 Solve the transient `problem` over the time steps given by `time_stepper`
 ([`ConstantDT`](@ref) or [`TimeSequence`](@ref)). Failed time steps are retried
 from the last converged state, with the time step size multiplied by the
-`cutback_factor` of `time_stepper`.
+`cutback_factor` of `time_stepper`. After a cutback, the time step size is kept
+until `growth_steps` consecutive time steps converged, and then multiplied by the
+`growth_factor` of `time_stepper` after each converged time step, until it is back
+to the time step of `time_stepper`.
 
 # Keyword arguments
 - `outputs::Vector{<:AbstractOutput}`: outputs executed after each time step.

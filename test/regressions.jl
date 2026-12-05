@@ -6,14 +6,17 @@ using Test
 
 # Opening of a 2D crack by a uniform pressure p(t) = t, with a pressure function
 # recording the times at which it is evaluated (one evaluation per attempted time
-# step). The pressure is NaN the first time it is evaluated at `fail_time`, which
-# makes that time step fail.
-function opening_by_pressure(time_stepper; fail_time=NaN)
+# step). The pressure is NaN the first time it is evaluated at one of `fail_times`,
+# which makes that time step fail.
+function opening_by_pressure(time_stepper; fail_times=Float64[])
     mesh = DDMesh1D(SVector(-1.0, 0.0), SVector(1.0, 0.0), 50)
     problem = NormalDDProblem(mesh; μ=1.0)
     times = Float64[]
+    failed_times = Float64[]
     function pressure(X, t)
-        failed = (t == fail_time) && !(fail_time in times)
+        idx = findfirst(tf -> isapprox(t, tf; atol=1.0e-12), fail_times)
+        failed = !isnothing(idx) && !(fail_times[idx] in failed_times)
+        failed && push!(failed_times, fail_times[idx])
         push!(times, t)
         return failed ? fill(NaN, length(X)) : t * ones(length(X))
     end
@@ -71,9 +74,21 @@ end
         _, times = opening_by_pressure(TimeSequence([1.0, 1.5, 3.0]))
         @test times ≈ [1.5, 3.0]
 
-        # After a cutback, the next time step ends at the next time of the sequence
-        _, times = opening_by_pressure(TimeSequence([1.0, 1.5, 3.0]; cutback_factor=0.25); fail_time=1.5)
-        @test times ≈ [1.5, 1.125, 1.5, 3.0]
+        # After a cutback, the time step size is kept for two converged time steps,
+        # then doubled after each converged time step without stepping over the
+        # times of the sequence
+        _, times = opening_by_pressure(TimeSequence([1.0, 1.5, 3.0]; cutback_factor=0.25); fail_times=[1.5])
+        @test times ≈ [1.5, 1.125, 1.25, 1.5, 2.0, 3.0]
+
+        # Consecutive cutbacks: the recovery starts from the last cut time step
+        _, times = opening_by_pressure(TimeSequence([0.0, 1.0, 2.0]); fail_times=[1.0, 0.5])
+        @test times ≈ [1.0, 0.5, 0.25, 0.5, 1.0, 2.0]
+
+        # Failure during the recovery: the time step is cut back again and the
+        # recovery restarts. The step shortened to land on t = 1.0 does not grow the
+        # time step size.
+        _, times = opening_by_pressure(TimeSequence([0.0, 1.0, 2.0]; cutback_factor=0.25); fail_times=[1.0, 0.5])
+        @test times ≈ [1.0, 0.25, 0.5, 0.3125, 0.375, 0.5, 0.75, 1.0, 1.5, 2.0]
     end
 
     @testset "Failed time step" begin
@@ -82,11 +97,15 @@ end
 
         # The failed time step is retried with the time stepper's cutback factor,
         # from the last converged state
-        problem, times = opening_by_pressure(ConstantDT(0.0, 1.0, 2; cutback_factor=0.25); fail_time=0.5)
-        @test times[1:3] ≈ [0.5, 0.125, 0.375]
-        @test times[end] ≈ 1.0
+        problem, times = opening_by_pressure(ConstantDT(0.0, 1.0, 2; cutback_factor=0.25); fail_times=[0.5])
+        @test times ≈ [0.5, 0.125, 0.25, 0.5, 1.0]
         @test all(isfinite, problem.w.value)
         @test isapprox(problem.w.value, ref.w.value; rtol=1.0e-06)
+
+        # With growth_steps=1, the time step grows right after the first converged
+        # time step, and comes back to the time grid of ConstantDT
+        _, times = opening_by_pressure(ConstantDT(0.0, 1.0, 2; cutback_factor=0.25, growth_steps=1); fail_times=[0.5])
+        @test times ≈ [0.5, 0.125, 0.375, 0.5, 1.0]
     end
 end
 
